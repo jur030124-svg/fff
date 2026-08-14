@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>조별프로젝트 시간표</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1f232c; --border: #2a2f3a;
+    --text: #e8eaed; --text-dim: #9aa1ac; --accent: #5b8cff; --accent-dim: #2c3a63;
+    --danger: #ff6b6b; --holiday: #ff5b5b; --class-color: #a374ff; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { padding: 28px 24px 8px; max-width: 1200px; margin: 0 auto; }
+  .back-link { color: var(--text-dim); text-decoration: none; font-size: 0.85rem; }
+  .back-link:hover { color: var(--accent); }
+  header h1 { margin: 10px 0 4px; font-size: 1.5rem; }
+  header p { margin: 0; color: var(--text-dim); font-size: 0.9rem; }
+  main { max-width: 1200px; margin: 0 auto; padding: 0 24px 60px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-top: 20px; }
+  .panel h3 { margin: 0 0 14px; font-size: 1.05rem; }
+  .name-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .name-row input {
+    flex: 1; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; color: var(--text); font-size: 0.9rem;
+  }
+  .name-row input:focus { outline: 1px solid var(--accent); }
+  button {
+    background: var(--accent); color: white; border: none; border-radius: 8px;
+    padding: 10px 16px; font-size: 0.87rem; cursor: pointer; font-weight: 600; white-space: nowrap;
+  }
+  button:hover { filter: brightness(1.08); }
+  button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); font-weight: 500; }
+  button.danger { background: transparent; color: var(--danger); border: 1px solid rgba(255,107,107,0.4); font-weight: 500; padding: 5px 10px; font-size: 0.78rem; }
+  h4 { margin: 0 0 10px; font-size: 0.9rem; color: var(--text-dim); font-weight: 600; }
+  .class-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .class-form select, .class-form input {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; color: var(--text); font-size: 0.85rem;
+  }
+  .class-form input { width: 140px; }
+  .class-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .class-tag {
+    display: flex; align-items: center; gap: 8px; background: var(--accent-dim);
+    border: 1px solid var(--border); border-radius: 20px; padding: 6px 8px 6px 14px; font-size: 0.82rem;
+  }
+  .class-tag button { padding: 2px 8px; font-size: 0.75rem; border-radius: 14px; }
+  .grid-wrap { overflow: auto; max-height: 65vh; border: 1px solid var(--border); border-radius: 8px; }
+  table.grid { border-collapse: separate; border-spacing: 0; font-size: 0.75rem; }
+  table.grid th, table.grid td {
+    border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    padding: 0; text-align: center; white-space: nowrap;
+  }
+  table.grid th.corner {
+    position: sticky; top: 0; left: 0; z-index: 3; background: var(--panel-2); min-width: 56px;
+  }
+  table.grid th.date-head {
+    position: sticky; top: 0; z-index: 2; background: var(--panel-2); padding: 8px 10px; font-weight: 600;
+  }
+  table.grid th.date-head.holiday { color: var(--holiday); }
+  table.grid td.hour-label {
+    position: sticky; left: 0; z-index: 1; background: var(--panel-2); padding: 6px 10px; color: var(--text-dim); font-weight: 600;
+  }
+  .cell {
+    width: 46px; height: 30px; cursor: pointer; user-select: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cell.available { background: var(--panel); }
+  .cell.available:hover { background: var(--accent-dim); }
+  .cell.manual { background: var(--danger); color: white; font-weight: 700; }
+  .cell.class { background: var(--class-color); color: white; cursor: not-allowed; font-size: 0.65rem; }
+  .controls-row { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
+  .agg-cell.n0 { background: #1f7a3a; }
+  .agg-cell.n1 { background: #4d8f3f; }
+  .agg-cell.n2 { background: #8f8f3f; }
+  .agg-cell.n3 { background: #a86b34; }
+  .agg-cell.n4 { background: #b3492f; }
+  .agg-cell.n5 { background: #8c2c2c; }
+  .agg-cell { color: white; font-weight: 700; }
+  #participantSummary { font-size: 0.85rem; color: var(--text-dim); margin-bottom: 14px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; font-size: 0.78rem; color: var(--text-dim); align-items: center; }
+  .legend span.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+</style>
+</head>
+<body>
+  <header>
+    <a class="back-link" href="/team-schedule.html">← 프로젝트 목록으로</a>
+    <h1 id="projectTitle"></h1>
+    <p id="projectRange"></p>
+  </header>
+
+  <main>
+    <div class="panel">
+      <h3>내 가능시간 입력하기</h3>
+      <div class="name-row">
+        <input id="nameInput" placeholder="이름을 입력하세요 (예: 김시진)" />
+        <button id="loadBtn" class="secondary">불러오기 / 새로 시작</button>
+      </div>
+
+      <h4>정기 수업 (매주 반복되는 불가능한 시간 · 공휴일은 자동 제외)</h4>
+      <div class="class-form">
+        <select id="classWeekday"></select>
+        <select id="classStart"></select>
+        <span>~</span>
+        <select id="classEnd"></select>
+        <input id="classLabel" placeholder="수업 이름" value="학교수업" />
+        <button id="addClassBtn" class="secondary">추가</button>
+      </div>
+      <div class="class-tags" id="classTags"></div>
+
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--panel)"></span>가능</span>
+        <span><span class="swatch" style="background:var(--danger)"></span>직접 표시한 불가능</span>
+        <span><span class="swatch" style="background:var(--class-color)"></span>정기 수업 (자동)</span>
+      </div>
+      <div class="grid-wrap"><table class="grid" id="editGrid"></table></div>
+
+      <div class="controls-row">
+        <button id="addHourBtn" class="secondary">+ 22시 이후 시간대 추가</button>
+        <button id="saveBtn">저장</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>팀 전체 추천 시간</h3>
+      <div id="participantSummary"></div>
+      <div class="legend" id="aggLegend"></div>
+      <div class="grid-wrap"><table class="grid" id="aggGrid"></table></div>
+    </div>
+  </main>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const projectId = params.get('id');
+  if (!projectId) window.location.href = '/team-schedule.html';
+
+  const WEEKDAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+  const HOLIDAYS = {
+    '2026-08-15': '광복절',
+    '2026-08-17': '광복절 대체공휴일',
+    '2026-09-24': '추석 연휴',
+    '2026-09-25': '추석',
+    '2026-09-26': '추석 연휴',
+  };
+  const DEFAULT_HOURS = Array.from({ length: 13 }, (_, i) => i + 9); // 9~21
+
+  let project = null;
+  let currentParticipant = { name: '', recurringClasses: [], unavailable: [], notes: {} };
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function dateRange(start, end) {
+    const dates = [];
+    let cur = new Date(start + 'T00:00:00');
+    const last = new Date(end + 'T00:00:00');
+    while (cur <= last) {
+      dates.push(`${cur.getFullYear()}-${pad(cur.getMonth() + 1)}-${pad(cur.getDate())}`);
+      cur.setDate(cur.getDate() + 1);
+    }
+    return dates;
+  }
+
+  function weekdayOf(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return new Date(y, m - 1, d).getDay();
+  }
+
+  function hourList() {
+    const extra = (project.extraHours || []).slice().sort((a, b) => a - b);
+    return DEFAULT_HOURS.concat(extra.filter((h) => !DEFAULT_HOURS.includes(h)));
+  }
+
+  function key(date, hour) { return `${date}|${hour}`; }
+
+  function classCoversHour(rc, hour) {
+    return hour >= rc.startHour && hour < rc.endHour;
+  }
+
+  // 특정 참가자가 해당 날짜/시간에 정기 수업으로 자동 불가능인지
+  function isClassSlot(participant, dateStr, hour) {
+    if (HOLIDAYS[dateStr]) return null;
+    const wd = weekdayOf(dateStr);
+    return (participant.recurringClasses || []).find((rc) => rc.weekday === wd && classCoversHour(rc, hour)) || null;
+  }
+
+  // 참가자의 최종 불가능 여부 (정기 수업 + 수동 표시)
+  function isUnavailable(participant, dateStr, hour) {
+    if ((participant.unavailable || []).includes(key(dateStr, hour))) return true;
+    return !!isClassSlot(participant, dateStr, hour);
+  }
+
+  function fillSelectHours(select, max) {
+    select.innerHTML = '';
+    for (let h = 0; h <= max; h++) {
+      const opt = document.createElement('option');
+      opt.value = h;
+      opt.textContent = `${pad(h)}:00`;
+      select.appendChild(opt);
+    }
+  }
+
+  function initClassForm() {
+    const weekdaySel = document.getElementById('classWeekday');
+    weekdaySel.innerHTML = '';
+    WEEKDAY_NAMES.forEach((w, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = w + '요일';
+      weekdaySel.appendChild(opt);
+    });
+    fillSelectHours(document.getElementById('classStart'), 23);
+    fillSelectHours(document.getElementById('classEnd'), 24);
+    document.getElementById('classStart').value = 9;
+    document.getElementById('classEnd').value = 12;
+  }
+
+  function renderClassTags() {
+    const wrap = document.getElementById('classTags');
+    wrap.innerHTML = '';
+    (currentParticipant.recurringClasses || []).forEach((rc, idx) => {
+      const tag = document.createElement('div');
+      tag.className = 'class-tag';
+      tag.innerHTML = `<span>${WEEKDAY_NAMES[rc.weekday]}요일 ${pad(rc.startHour)}:00~${pad(rc.endHour)}:00 · ${escapeHtml(rc.label || '학교수업')}</span>`;
+      const rm = document.createElement('button');
+      rm.className = 'danger';
+      rm.textContent = '삭제';
+      rm.addEventListener('click', () => {
+        currentParticipant.recurringClasses.splice(idx, 1);
+        renderClassTags();
+        renderEditGrid();
+      });
+      tag.appendChild(rm);
+      wrap.appendChild(tag);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function formatDateHeader(dateStr) {
+    const [, m, d] = dateStr.split('-');
+    const wd = WEEKDAY_NAMES[weekdayOf(dateStr)];
+    return `${m}/${d}(${wd})`;
+  }
+
+  function renderEditGrid() {
+    const table = document.getElementById('editGrid');
+    table.innerHTML = '';
+    const dates = dateRange(project.startDate, project.endDate);
+    const hours = hourList();
+
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    headRow.innerHTML = '<th class="corner"></th>';
+    dates.forEach((d) => {
+      const th = document.createElement('th');
+      th.className = 'date-head' + (HOLIDAYS[d] ? ' holiday' : '');
+      th.textContent = formatDateHeader(d);
+      if (HOLIDAYS[d]) th.title = HOLIDAYS[d];
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    hours.forEach((h) => {
+      const row = document.createElement('tr');
+      const hourTd = document.createElement('td');
+      hourTd.className = 'hour-label';
+      hourTd.textContent = `${pad(h)}:00`;
+      row.appendChild(hourTd);
+
+      dates.forEach((d) => {
+        const td = document.createElement('td');
+        const cell = document.createElement('div');
+        const cls = isClassSlot(currentParticipant, d, h);
+        const k = key(d, h);
+        const manual = (currentParticipant.unavailable || []).includes(k);
+        const note = (currentParticipant.notes || {})[k];
+        if (manual) {
+          cell.className = 'cell manual';
+          cell.title = (note ? note + ' · ' : '') + '클릭: 가능으로 변경 · 우클릭: 메모';
+          if (note) cell.textContent = '📝';
+        } else if (cls) {
+          cell.className = 'cell class';
+          cell.textContent = '수업';
+          cell.title = cls.label || '학교수업';
+        } else {
+          cell.className = 'cell available';
+          cell.title = '클릭하면 불가능으로 표시';
+        }
+        cell.addEventListener('click', () => {
+          if (isClassSlot(currentParticipant, d, h)) return; // 정기 수업 칸은 목록에서 수정
+          const list = currentParticipant.unavailable || (currentParticipant.unavailable = []);
+          const idx = list.indexOf(k);
+          if (idx === -1) {
+            list.push(k);
+          } else {
+            list.splice(idx, 1);
+            if (currentParticipant.notes) delete currentParticipant.notes[k];
+          }
+          renderEditGrid();
+        });
+        cell.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          if (isClassSlot(currentParticipant, d, h)) return;
+          if (!(currentParticipant.unavailable || []).includes(k)) return; // 직접 표시한 불가능 칸에서만 메모 작성
+          const notes = currentParticipant.notes || (currentParticipant.notes = {});
+          const input = window.prompt('메모를 입력하세요 (비우고 확인하면 삭제됩니다)', notes[k] || '');
+          if (input === null) return;
+          const trimmed = input.trim();
+          if (trimmed) notes[k] = trimmed; else delete notes[k];
+          renderEditGrid();
+        });
+        td.appendChild(cell);
+        row.appendChild(td);
+      });
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+  }
+
+  function renderAggGrid() {
+    const table = document.getElementById('aggGrid');
+    table.innerHTML = '';
+    const dates = dateRange(project.startDate, project.endDate);
+    const hours = hourList();
+    const participants = project.participants || [];
+
+    document.getElementById('participantSummary').textContent =
+      participants.length ? `현재 ${participants.length}명이 입력했어요: ${participants.map((p) => p.name).join(', ')}` : '아직 아무도 입력하지 않았어요.';
+
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    headRow.innerHTML = '<th class="corner"></th>';
+    dates.forEach((d) => {
+      const th = document.createElement('th');
+      th.className = 'date-head' + (HOLIDAYS[d] ? ' holiday' : '');
+      th.textContent = formatDateHeader(d);
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    hours.forEach((h) => {
+      const row = document.createElement('tr');
+      const hourTd = document.createElement('td');
+      hourTd.className = 'hour-label';
+      hourTd.textContent = `${pad(h)}:00`;
+      row.appendChild(hourTd);
+
+      dates.forEach((d) => {
+        const td = document.createElement('td');
+        const cell = document.createElement('div');
+        const unavailableNames = participants.filter((p) => isUnavailable(p, d, h)).map((p) => p.name);
+        const count = unavailableNames.length;
+        const level = Math.min(count, 5);
+        cell.className = `cell agg-cell n${level}`;
+        cell.textContent = participants.length ? (count === 0 ? '✓' : String(count)) : '';
+        cell.title = count === 0
+          ? (participants.length ? '모두 가능!' : '')
+          : `불가능: ${unavailableNames.join(', ')}`;
+        td.appendChild(cell);
+        row.appendChild(td);
+      });
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+
+    document.getElementById('aggLegend').innerHTML = participants.length
+      ? `<span><span class="swatch" style="background:#1f7a3a"></span>모두 가능</span>
+         <span><span class="swatch" style="background:#8f8f3f"></span>일부 불가능</span>
+         <span><span class="swatch" style="background:#8c2c2c"></span>대부분 불가능</span>`
+      : '';
+  }
+
+  async function loadProject() {
+    const res = await fetch('/api/team-schedule/projects/' + projectId);
+    if (!res.ok) {
+      alert('프로젝트를 찾을 수 없습니다.');
+      window.location.href = '/team-schedule.html';
+      return;
+    }
+    project = await res.json();
+    document.getElementById('projectTitle').textContent = '🗓 ' + project.name;
+    document.getElementById('projectRange').textContent = `${project.startDate} ~ ${project.endDate}`;
+    renderEditGrid();
+    renderAggGrid();
+  }
+
+  document.getElementById('addClassBtn').addEventListener('click', () => {
+    if (!currentParticipant.name) {
+      alert('먼저 이름을 입력하고 "불러오기 / 새로 시작"을 눌러주세요.');
+      return;
+    }
+    const weekday = Number(document.getElementById('classWeekday').value);
+    const startHour = Number(document.getElementById('classStart').value);
+    const endHour = Number(document.getElementById('classEnd').value);
+    const label = document.getElementById('classLabel').value.trim() || '학교수업';
+    if (endHour <= startHour) {
+      alert('종료 시간이 시작 시간보다 늦어야 합니다.');
+      return;
+    }
+    currentParticipant.recurringClasses = currentParticipant.recurringClasses || [];
+    currentParticipant.recurringClasses.push({ weekday, startHour, endHour, label });
+    renderClassTags();
+    renderEditGrid();
+  });
+
+  document.getElementById('loadBtn').addEventListener('click', () => {
+    const name = document.getElementById('nameInput').value.trim();
+    if (!name) {
+      alert('이름을 입력해주세요.');
+      return;
+    }
+    const existing = (project.participants || []).find((p) => p.name === name);
+    currentParticipant = existing
+      ? JSON.parse(JSON.stringify(existing))
+      : { name, recurringClasses: [], unavailable: [], notes: {} };
+    currentParticipant.notes = currentParticipant.notes || {};
+    renderClassTags();
+    renderEditGrid();
+  });
+
+  document.getElementById('addHourBtn').addEventListener('click', async () => {
+    const current = hourList();
+    const nextHour = Math.max(...current) + 1;
+    if (nextHour > 23) {
+      alert('더 이상 추가할 수 있는 시간대가 없습니다 (자정까지 모두 추가됨).');
+      return;
+    }
+    const res = await fetch(`/api/team-schedule/projects/${projectId}/extra-hour`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hour: nextHour }),
+    });
+    const result = await res.json();
+    if (res.ok) {
+      project.extraHours = result.extraHours;
+      renderEditGrid();
+      renderAggGrid();
+    }
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', async () => {
+    if (!currentParticipant.name) {
+      alert('먼저 이름을 입력하고 "불러오기 / 새로 시작"을 눌러주세요.');
+      return;
+    }
+    const res = await fetch(`/api/team-schedule/projects/${projectId}/participants/${encodeURIComponent(currentParticipant.name)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        recurringClasses: currentParticipant.recurringClasses || [],
+        unavailable: currentParticipant.unavailable || [],
+        notes: currentParticipant.notes || {},
+      }),
+    });
+    if (res.ok) {
+      await loadProject();
+      alert('저장되었습니다.');
+    } else {
+      alert('저장 중 오류가 발생했습니다.');
+    }
+  });
+
+  initClassForm();
+  loadProject();
+</script>
+</body>
+</html>

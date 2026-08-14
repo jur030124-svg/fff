@@ -1,0 +1,13 @@
+{
+  "name": "coding-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "내가 코딩한 자료를 업로드하고 관리하는 개인 웹사이트",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "multer": "^2.0.0"
+  }
+}

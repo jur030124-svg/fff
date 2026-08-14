@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>학점계산기 — 졸업 평점 역산기</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="sheet">
+  <header class="title-block">
+    <span class="eyebrow">졸업 평점 역산기</span>
+    <h1>학점계산기</h1>
+    <p class="subtitle">전공 · 교양 · 일반선택 · 교직처럼 구분을 자유롭게 추가하고 지금까지의 성적을 입력하면, 원하는 구분끼리 묶어 졸업 목표를 넘기기 위해 남은 학점을 평균 몇 점으로 받아야 하는지 계산합니다.</p>
+  </header>
+
+  <section class="card">
+    <p class="card-label"><span class="num">01</span> 평점 만점 기준</p>
+    <div class="tab-toggle" id="scaleToggle" role="group" aria-label="평점 만점 기준 선택">
+      <button type="button" data-scale="4.5" class="active">4.5 만점</button>
+      <button type="button" data-scale="4.3">4.3 만점</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-header">
+      <p class="card-label" style="margin:0;"><span class="num">02</span> 지금까지의 성적</p>
+      <div class="tab-toggle mode-toggle" id="modeToggle" role="group" aria-label="입력 방식 선택">
+        <button type="button" data-mode="manual" class="active">숫자로 입력</button>
+        <button type="button" data-mode="courses">과목별로 입력</button>
+      </div>
+    </div>
+
+    <div class="category-manager">
+      <div class="category-manager-chips" id="categoryChips"></div>
+      <div class="category-add-row">
+        <input type="text" id="newCategoryInput" placeholder="새 구분 이름 (예: 부전공, 복수전공...)" maxlength="16" />
+        <button type="button" id="addCategoryBtn">+ 구분 추가</button>
+      </div>
+    </div>
+
+    <div id="manualPanel">
+      <div id="manualCategoryBlocks"></div>
+    </div>
+
+    <div class="courses-panel" id="coursesPanel" hidden>
+      <div class="retake-policy">
+        <label class="switch-row" for="allowRetakeAPlus">
+          <input type="checkbox" id="allowRetakeAPlus" />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span class="switch-label">우리 학교는 재수강해도 A+를 받을 수 있음</span>
+        </label>
+      </div>
+      <div class="category-summary" id="categorySummary"></div>
+      <div id="courseGroups"></div>
+      <button type="button" class="add-course-btn" id="addCourseBtn">+ 과목 추가</button>
+      <p class="course-note">같은 과목명을 이후 학기에 다시 담으면 재수강으로 처리됩니다. 기본적으로 재수강 과목은 A+를 선택할 수 없지만, 학교 정책이 다르면 위 설정을 켜서 A+도 선택할 수 있게 바꿀 수 있습니다. 재수강 여부와 관계없이 누계 이수학점은 최초 1회만 합산되며 성적만 최신 결과로 반영됩니다. 과목의 "구분"에서 "+ 새 구분 추가"를 고르면 원하는 이름으로 새 구분을 바로 만들 수 있습니다.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <p class="card-label"><span class="num">03</span> 졸업 목표</p>
+
+    <div class="subfield-group">
+      <p class="subfield-heading">구분별 필요 학점</p>
+      <div class="field-grid auto" id="requiredFieldsContainer"></div>
+      <div class="table-wrap" style="margin-top:18px;">
+        <table class="sens-table" id="creditRemainingTable">
+          <thead>
+            <tr>
+              <th>구분</th>
+              <th>필요 학점</th>
+              <th>지금까지</th>
+              <th>남은 학점</th>
+            </tr>
+          </thead>
+          <tbody id="creditRemainingBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="subfield-group">
+      <p class="subfield-heading">목표 평점 — 원하는 구분끼리 묶어서 설정</p>
+      <div id="goalConfigs"></div>
+      <button type="button" class="add-course-btn" id="addGoalBtn">+ 목표 추가</button>
+    </div>
+  </section>
+
+  <div id="goalResults"></div>
+
+  <footer>남은 학점 = 구분별 필요 총학점 − 지금까지 이수학점 · 필요 평균 = (목표 × 총학점 − 지금까지 학점 × 평점) ÷ 남은 학점 — 위에서 고른 구분끼리 묶어 계산합니다.</footer>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

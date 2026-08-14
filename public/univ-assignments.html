@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>과제</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1f232c; --border: #2a2f3a;
+    --text: #e8eaed; --text-dim: #9aa1ac; --accent: #5b8cff; --danger: #ff6b6b; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { padding: 28px 24px 16px; max-width: 1000px; margin: 0 auto; }
+  .back-link { color: var(--text-dim); text-decoration: none; font-size: 0.85rem; }
+  .back-link:hover { color: var(--accent); }
+  header h1 { margin: 10px 0 6px; font-size: 1.6rem; }
+  header p { margin: 0; color: var(--text-dim); font-size: 0.95rem; }
+  main { max-width: 1000px; margin: 0 auto; padding: 10px 24px 60px; }
+  .empty-panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 50px 20px; text-align: center; color: var(--text-dim); font-size: 0.95rem;
+  }
+  .assignment-row {
+    display: flex; align-items: center; gap: 14px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px;
+  }
+  .assignment-row .date { font-size: 0.8rem; color: var(--text-dim); min-width: 90px; }
+  .assignment-row .title { flex: 1; font-weight: 600; font-size: 0.92rem; }
+  .assignment-row .memo { color: var(--text-dim); font-size: 0.8rem; }
+  .assignment-row.past { opacity: 0.55; }
+  .assignment-row button {
+    background: transparent; color: var(--danger); border: 1px solid rgba(255,107,107,0.4);
+    border-radius: 6px; padding: 5px 10px; font-size: 0.78rem; cursor: pointer;
+  }
+  .hint { font-size: 0.82rem; color: var(--text-dim); margin-bottom: 16px; }
+</style>
+</head>
+<body>
+  <header>
+    <a class="back-link" href="/university.html">← 대학으로 돌아가기</a>
+    <h1>📝 과제</h1>
+    <p>과제 목록과 제출 자료를 관리해요.</p>
+  </header>
+  <main>
+    <p class="hint">메인 화면 캘린더에서 카테고리를 "과제"로 지정해 일정을 추가하면 여기에도 표시돼요.</p>
+    <div id="list"><div class="empty-panel">불러오는 중...</div></div>
+  </main>
+
+<script>
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function formatDate(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const wd = ['일', '월', '화', '수', '목', '금', '토'][new Date(y, m - 1, d).getDay()];
+    return `${m}/${d} (${wd})`;
+  }
+
+  async function load() {
+    const res = await fetch('/api/events?category=' + encodeURIComponent('과제'));
+    const list = await res.json();
+    const el = document.getElementById('list');
+    if (!list.length) {
+      el.innerHTML = '<div class="empty-panel">아직 등록된 과제가 없습니다.</div>';
+      return;
+    }
+    const today = todayStr();
+    list.sort((a, b) => a.date.localeCompare(b.date));
+    el.innerHTML = '';
+    list.forEach((e) => {
+      const row = document.createElement('div');
+      row.className = 'assignment-row' + (e.date < today ? ' past' : '');
+      row.innerHTML = `
+        <div class="date">${formatDate(e.date)}</div>
+        <div class="title">${escapeHtml(e.title)}</div>
+        ${e.memo ? `<div class="memo">${escapeHtml(e.memo)}</div>` : ''}
+        <button data-delete="${e.id}">삭제</button>
+      `;
+      el.appendChild(row);
+    });
+  }
+
+  document.getElementById('list').addEventListener('click', async (e) => {
+    const id = e.target.dataset.delete;
+    if (!id) return;
+    if (confirm('이 과제 일정을 삭제할까요?')) {
+      await fetch('/api/events/' + id, { method: 'DELETE' });
+      load();
+    }
+  });
+
+  load();
+</script>
+</body>
+</html>

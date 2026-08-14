@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>자격증 및 어학</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1f232c; --border: #2a2f3a;
+    --text: #e8eaed; --text-dim: #9aa1ac; --accent: #5b8cff; --accent-dim: #2c3a63;
+    --danger: #ff6b6b; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { padding: 28px 24px 8px; max-width: 900px; margin: 0 auto; }
+  .back-link { color: var(--text-dim); text-decoration: none; font-size: 0.85rem; }
+  .back-link:hover { color: var(--accent); }
+  header h1 { margin: 10px 0 6px; font-size: 1.6rem; }
+  header p { margin: 0; color: var(--text-dim); font-size: 0.95rem; }
+  main { max-width: 900px; margin: 0 auto; padding: 0 24px 60px; }
+  .breadcrumb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 18px; font-size: 0.88rem; }
+  .breadcrumb a { color: var(--text-dim); text-decoration: none; }
+  .breadcrumb a:hover { color: var(--accent); }
+  .breadcrumb span.sep { color: var(--text-dim); opacity: 0.5; }
+  .breadcrumb span.current { color: var(--text); font-weight: 600; }
+  .toolbar { display: flex; gap: 10px; margin: 14px 0 20px; flex-wrap: wrap; }
+  button {
+    background: var(--accent); color: white; border: none; border-radius: 8px;
+    padding: 9px 16px; font-size: 0.87rem; cursor: pointer; font-weight: 600;
+  }
+  button:hover { filter: brightness(1.08); }
+  button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); font-weight: 500; }
+  input[type="file"] { display: none; }
+  .empty { text-align: center; color: var(--text-dim); padding: 40px 0; font-size: 0.9rem; }
+  .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .item-card {
+    position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 12px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .item-card:hover { border-color: var(--accent); background: var(--accent-dim); }
+  .item-icon { font-size: 1.8rem; margin-bottom: 8px; }
+  .item-name { font-size: 0.85rem; font-weight: 600; word-break: break-all; }
+  .item-meta { font-size: 0.72rem; color: var(--text-dim); margin-top: 4px; }
+  .item-actions { position: absolute; top: 8px; right: 8px; display: none; gap: 4px; }
+  .item-card:hover .item-actions { display: flex; }
+  .item-actions button { padding: 3px 7px; font-size: 0.7rem; border-radius: 6px; }
+  .item-actions button.danger { background: transparent; color: var(--danger); border: 1px solid rgba(255,107,107,0.5); }
+  .item-actions button.open { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  section.group { margin-bottom: 26px; }
+  section.group h3 { margin: 0 0 12px; font-size: 0.85rem; color: var(--text-dim); font-weight: 600; }
+</style>
+</head>
+<body>
+  <header>
+    <a class="back-link" href="/">← 홈으로 돌아가기</a>
+    <h1>📜 자격증 및 어학</h1>
+    <p>자격증 취득 기록과 어학 공부 자료를 폴더별로 관리해요.</p>
+  </header>
+
+  <main>
+    <div class="breadcrumb" id="breadcrumb"></div>
+
+    <div class="toolbar">
+      <button class="secondary" id="newFolderBtn">+ 새 폴더</button>
+      <button id="uploadBtn">+ 파일 업로드</button>
+      <input type="file" id="fileInput" multiple />
+    </div>
+
+    <section class="group">
+      <h3>폴더</h3>
+      <div id="folderGrid" class="item-grid"></div>
+    </section>
+
+    <section class="group">
+      <h3>파일</h3>
+      <div id="fileGrid" class="item-grid"></div>
+    </section>
+  </main>
+
+<script>
+  function getPath() {
+    return new URLSearchParams(window.location.search).get('path') || '';
+  }
+  function setPath(p) {
+    const url = new URL(window.location.href);
+    if (p) url.searchParams.set('path', p); else url.searchParams.delete('path');
+    window.history.pushState({}, '', url);
+    load();
+  }
+
+  window.addEventListener('popstate', load);
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  const ICONS = { pdf: '📕', doc: '📄', docx: '📄', png: '🖼', jpg: '🖼', jpeg: '🖼', gif: '🖼', xlsx: '📊', xls: '📊', hwp: '📄', txt: '📄', zip: '🗜' };
+  function iconFor(name) {
+    const ext = name.split('.').pop().toLowerCase();
+    return ICONS[ext] || '📄';
+  }
+
+  function renderBreadcrumb(currentPath) {
+    const el = document.getElementById('breadcrumb');
+    el.innerHTML = '';
+    const rootLink = document.createElement('a');
+    rootLink.href = '#';
+    rootLink.textContent = '📜 자격증 및 어학';
+    rootLink.addEventListener('click', (e) => { e.preventDefault(); setPath(''); });
+    el.appendChild(rootLink);
+
+    if (!currentPath) {
+      el.lastChild.outerHTML = `<span class="current">📜 자격증 및 어학</span>`;
+      return;
+    }
+
+    const segments = currentPath.split('/');
+    let acc = '';
+    segments.forEach((seg, idx) => {
+      const sep = document.createElement('span');
+      sep.className = 'sep';
+      sep.textContent = ' / ';
+      el.appendChild(sep);
+
+      acc = acc ? acc + '/' + seg : seg;
+      if (idx === segments.length - 1) {
+        const cur = document.createElement('span');
+        cur.className = 'current';
+        cur.textContent = seg;
+        el.appendChild(cur);
+      } else {
+        const link = document.createElement('a');
+        link.href = '#';
+        link.textContent = seg;
+        const target = acc;
+        link.addEventListener('click', (e) => { e.preventDefault(); setPath(target); });
+        el.appendChild(link);
+      }
+    });
+  }
+
+  async function load() {
+    const currentPath = getPath();
+    renderBreadcrumb(currentPath);
+
+    const res = await fetch('/api/cert/list?path=' + encodeURIComponent(currentPath));
+    if (!res.ok) {
+      setPath('');
+      return;
+    }
+    const data = await res.json();
+
+    const folderGrid = document.getElementById('folderGrid');
+    folderGrid.innerHTML = data.folders.length ? '' : '<div class="empty">폴더가 없습니다.</div>';
+    data.folders.forEach((name) => {
+      const card = document.createElement('div');
+      card.className = 'item-card';
+      card.innerHTML = `
+        <div class="item-actions"><button class="danger" data-delete-folder="${escapeHtml(name)}">삭제</button></div>
+        <div class="item-icon">📁</div>
+        <div class="item-name">${escapeHtml(name)}</div>
+      `;
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.item-actions')) return;
+        setPath(currentPath ? currentPath + '/' + name : name);
+      });
+      folderGrid.appendChild(card);
+    });
+
+    const fileGrid = document.getElementById('fileGrid');
+    fileGrid.innerHTML = data.files.length ? '' : '<div class="empty">파일이 없습니다.</div>';
+    data.files.forEach((file) => {
+      const filePath = currentPath ? currentPath + '/' + file.name : file.name;
+      const card = document.createElement('div');
+      card.className = 'item-card';
+      card.innerHTML = `
+        <div class="item-actions">
+          <button class="open" data-download="${escapeHtml(filePath)}">받기</button>
+          <button class="danger" data-delete-file="${escapeHtml(filePath)}">삭제</button>
+        </div>
+        <div class="item-icon">${iconFor(file.name)}</div>
+        <div class="item-name">${escapeHtml(file.name)}</div>
+        <div class="item-meta">${formatSize(file.size)}</div>
+      `;
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.item-actions')) return;
+        window.open('/api/cert/file?path=' + encodeURIComponent(filePath), '_blank');
+      });
+      fileGrid.appendChild(card);
+    });
+  }
+
+  document.getElementById('newFolderBtn').addEventListener('click', async () => {
+    const name = window.prompt('새 폴더 이름을 입력하세요');
+    if (!name || !name.trim()) return;
+    const res = await fetch('/api/cert/folder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: getPath(), name: name.trim() }),
+    });
+    const result = await res.json();
+    if (!res.ok) { alert(result.error || '폴더를 만들지 못했습니다.'); return; }
+    load();
+  });
+
+  document.getElementById('uploadBtn').addEventListener('click', () => document.getElementById('fileInput').click());
+
+  document.getElementById('fileInput').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+
+    const formData = new FormData();
+    formData.append('path', getPath());
+    files.forEach((f) => formData.append('files', f));
+
+    const res = await fetch('/api/cert/upload', { method: 'POST', body: formData });
+    const result = await res.json();
+    e.target.value = '';
+    if (!res.ok) { alert(result.error || '업로드 중 오류가 발생했습니다.'); return; }
+    load();
+  });
+
+  document.addEventListener('click', async (e) => {
+    const deleteFolder = e.target.dataset.deleteFolder;
+    const deleteFile = e.target.dataset.deleteFile;
+    const download = e.target.dataset.download;
+    const currentPath = getPath();
+
+    if (deleteFolder) {
+      const fullPath = currentPath ? currentPath + '/' + deleteFolder : deleteFolder;
+      if (confirm(`"${deleteFolder}" 폴더와 안에 있는 모든 파일을 삭제할까요?`)) {
+        await fetch('/api/cert/item?path=' + encodeURIComponent(fullPath), { method: 'DELETE' });
+        load();
+      }
+    } else if (deleteFile) {
+      if (confirm('이 파일을 삭제할까요?')) {
+        await fetch('/api/cert/item?path=' + encodeURIComponent(deleteFile), { method: 'DELETE' });
+        load();
+      }
+    } else if (download) {
+      window.location.href = '/api/cert/download?path=' + encodeURIComponent(download);
+    }
+  });
+
+  load();
+</script>
+</body>
+</html>

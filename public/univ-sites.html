@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>주요사이트</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1f232c; --border: #2a2f3a;
+    --text: #e8eaed; --text-dim: #9aa1ac; --accent: #5b8cff; --accent-dim: #2c3a63; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { padding: 28px 24px 16px; max-width: 1000px; margin: 0 auto; }
+  .back-link { color: var(--text-dim); text-decoration: none; font-size: 0.85rem; }
+  .back-link:hover { color: var(--accent); }
+  header h1 { margin: 10px 0 6px; font-size: 1.6rem; }
+  header p { margin: 0; color: var(--text-dim); font-size: 0.95rem; }
+  main { max-width: 1000px; margin: 0 auto; padding: 10px 24px 60px; }
+  a.link-card {
+    display: flex; align-items: center; gap: 14px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+    text-decoration: none; color: var(--text); margin-bottom: 12px;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  }
+  a.link-card:hover { border-color: var(--accent); background: var(--accent-dim); transform: translateY(-2px); }
+  .link-icon { font-size: 1.5rem; flex-shrink: 0; }
+  .link-info { flex: 1; min-width: 0; }
+  .link-info .name { font-weight: 600; font-size: 0.95rem; }
+  .link-info .url { font-size: 0.78rem; color: var(--text-dim); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .go-arrow { color: var(--text-dim); flex-shrink: 0; }
+</style>
+</head>
+<body>
+  <header>
+    <a class="back-link" href="/university.html">← 대학으로 돌아가기</a>
+    <h1>🔗 주요사이트</h1>
+    <p>학교 포털, 학과, 진로·취업 사이트 모음이에요.</p>
+  </header>
+  <main>
+    <a class="link-card" href="https://www.jbnu.ac.kr/web/index.do" target="_blank" rel="noopener">
+      <div class="link-icon">🏫</div>
+      <div class="link-info">
+        <div class="name">전북대학교 홈페이지</div>
+        <div class="url">jbnu.ac.kr</div>
+      </div>
+      <div class="go-arrow">↗</div>
+    </a>
+    <a class="link-card" href="https://mse.jbnu.ac.kr/main/#section1" target="_blank" rel="noopener">
+      <div class="link-icon">🏛</div>
+      <div class="link-info">
+        <div class="name">학과 홈페이지</div>
+        <div class="url">mse.jbnu.ac.kr</div>
+      </div>
+      <div class="go-arrow">↗</div>
+    </a>
+    <a class="link-card" href="https://career.jbnu.ac.kr/sites/career/index.do" target="_blank" rel="noopener">
+      <div class="link-icon">💼</div>
+      <div class="link-info">
+        <div class="name">진로취업지원센터</div>
+        <div class="url">career.jbnu.ac.kr</div>
+      </div>
+      <div class="go-arrow">↗</div>
+    </a>
+  </main>
+</body>
+</html>

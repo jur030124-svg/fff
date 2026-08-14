@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>대외활동</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1f232c;
+    --border: #2a2f3a;
+    --text: #e8eaed;
+    --text-dim: #9aa1ac;
+    --accent: #5b8cff;
+    --accent-dim: #2c3a63;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header { padding: 28px 24px 16px; max-width: 1000px; margin: 0 auto; }
+  .back-link { color: var(--text-dim); text-decoration: none; font-size: 0.85rem; }
+  .back-link:hover { color: var(--accent); }
+  header h1 { margin: 10px 0 6px; font-size: 1.6rem; }
+  header p { margin: 0; color: var(--text-dim); font-size: 0.95rem; }
+  main {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 10px 24px 60px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+  a.tool-card {
+    display: block;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px 22px;
+    text-decoration: none;
+    color: var(--text);
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  }
+  a.tool-card:hover { border-color: var(--accent); background: var(--accent-dim); transform: translateY(-2px); }
+  .tool-icon { font-size: 1.8rem; margin-bottom: 10px; }
+  .tool-card h2 { margin: 0 0 6px; font-size: 1.1rem; }
+  .tool-card p { margin: 0; color: var(--text-dim); font-size: 0.85rem; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <header>
+    <a class="back-link" href="/">← 홈으로 돌아가기</a>
+    <h1>🚀 대외활동</h1>
+    <p>코딩 교육, 동아리, 공모전 등 대외활동 관련 도구입니다.</p>
+  </header>
+
+  <main>
+    <a class="tool-card" href="/calendar.html">
+      <div class="tool-icon">📅</div>
+      <h2>코딩 자료 캘린더</h2>
+      <p>날짜별로 코딩 교육 자료를 업로드하고 관리해요.</p>
+    </a>
+    <a class="tool-card" href="/team-schedule.html">
+      <div class="tool-icon">🗓</div>
+      <h2>조별프로젝트 가능시간 정하기</h2>
+      <p>팀원들의 가능한 시간을 모아서 모두가 되는 시간을 찾아요.</p>
+    </a>
+  </main>
+</body>
+</html>

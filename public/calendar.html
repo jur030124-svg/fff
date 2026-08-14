@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>내 코딩 자료 캘린더</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1f232c;
+    --border: #2a2f3a;
+    --text: #e8eaed;
+    --text-dim: #9aa1ac;
+    --accent: #5b8cff;
+    --accent-dim: #2c3a63;
+    --today: #ffb84d;
+    --holiday: #ff5b5b;
+    --event: #5b8cff;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    padding: 28px 24px 16px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .back-link { color: var(--text-dim); text-decoration: none; font-size: 0.85rem; }
+  .back-link:hover { color: var(--accent); }
+  header h1 { margin: 10px 0 6px; font-size: 1.6rem; }
+  header p { margin: 0; color: var(--text-dim); font-size: 0.95rem; }
+  main {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 24px 60px;
+  }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; font-size: 0.76rem; color: var(--text-dim); }
+  .legend span.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+  .month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin-bottom: 14px;
+  }
+  .month-nav button {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  .month-nav button:hover { border-color: var(--accent); color: var(--accent); }
+  .month-nav h2 { margin: 0; font-size: 1.15rem; min-width: 140px; text-align: center; }
+  .month-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .weekdays, .days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+  }
+  .weekdays div {
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    padding-bottom: 6px;
+  }
+  .day-cell {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 8px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .day-cell:hover { background: var(--accent-dim); border-color: var(--accent); }
+  .day-cell.empty { visibility: hidden; cursor: default; }
+  .day-cell.today { border-color: var(--today); color: var(--today); font-weight: 700; }
+  .day-cell.holiday { color: var(--holiday); font-weight: 700; }
+  .day-cell.holiday.today { border-color: var(--holiday); color: var(--holiday); }
+  .day-cell .badge {
+    position: absolute;
+    bottom: 3px;
+    right: 4px;
+    background: var(--accent);
+    color: white;
+    font-size: 0.6rem;
+    font-weight: 700;
+    border-radius: 6px;
+    padding: 0px 4px;
+    line-height: 1.3;
+  }
+  .day-cell .event-badge {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    background: var(--event);
+    color: white;
+    font-size: 0.6rem;
+    font-weight: 700;
+    border-radius: 6px;
+    padding: 0px 4px;
+    line-height: 1.3;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <a class="back-link" href="/activities.html">← 대외활동으로 돌아가기</a>
+    <h1>📅 내 코딩 자료 캘린더</h1>
+    <p>날짜를 클릭하면 그날 작성한 코딩 자료를 업로드하고 확인할 수 있어요.</p>
+  </header>
+
+  <main>
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--event)"></span>대외활동 일정</span>
+      <span><span class="swatch" style="background:var(--accent)"></span>업로드된 파일</span>
+    </div>
+    <div class="month-nav">
+      <button id="prevBtn">‹</button>
+      <h2 id="monthTitle"></h2>
+      <button id="nextBtn">›</button>
+    </div>
+    <div class="month-panel">
+      <div class="weekdays" id="weekdays"></div>
+      <div class="days" id="days"></div>
+    </div>
+  </main>
+
+<script>
+  const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  const HOLIDAYS = {
+    '2026-08-15': '광복절',
+    '2026-08-17': '광복절 대체공휴일',
+    '2026-09-24': '추석 연휴',
+    '2026-09-25': '추석',
+    '2026-09-26': '추석 연휴',
+  };
+
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  const today = todayStr();
+  let [viewYear, viewMonth] = today.split('-').map(Number);
+
+  let counts = {};
+  let eventCounts = {};
+
+  async function loadData() {
+    try {
+      counts = await (await fetch('/api/counts')).json();
+    } catch {
+      counts = {};
+    }
+    try {
+      const events = await (await fetch('/api/events?category=' + encodeURIComponent('대외활동'))).json();
+      eventCounts = {};
+      events.forEach((e) => { eventCounts[e.date] = (eventCounts[e.date] || 0) + 1; });
+    } catch {
+      eventCounts = {};
+    }
+  }
+
+  document.getElementById('weekdays').innerHTML = '';
+  WEEKDAYS.forEach((w) => {
+    const el = document.createElement('div');
+    el.textContent = w;
+    document.getElementById('weekdays').appendChild(el);
+  });
+
+  function render() {
+    document.getElementById('monthTitle').textContent = `${viewYear}년 ${viewMonth}월`;
+
+    const daysEl = document.getElementById('days');
+    daysEl.innerHTML = '';
+
+    const firstDay = new Date(viewYear, viewMonth - 1, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
+
+    for (let i = 0; i < firstDay; i++) {
+      const empty = document.createElement('div');
+      empty.className = 'day-cell empty';
+      daysEl.appendChild(empty);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${viewYear}-${pad(viewMonth)}-${pad(d)}`;
+      const holidayName = HOLIDAYS[dateStr];
+      const cell = document.createElement('div');
+      cell.className = 'day-cell' + (dateStr === today ? ' today' : '') + (holidayName ? ' holiday' : '');
+      cell.textContent = d;
+      if (holidayName) cell.title = holidayName;
+      if (eventCounts[dateStr]) {
+        const eb = document.createElement('span');
+        eb.className = 'event-badge';
+        eb.textContent = eventCounts[dateStr];
+        cell.appendChild(eb);
+      }
+      if (counts[dateStr]) {
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = counts[dateStr];
+        cell.appendChild(badge);
+      }
+      cell.addEventListener('click', () => {
+        window.location.href = `/day.html?date=${dateStr}`;
+      });
+      daysEl.appendChild(cell);
+    }
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    viewMonth--; if (viewMonth < 1) { viewMonth = 12; viewYear--; }
+    render();
+  });
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    viewMonth++; if (viewMonth > 12) { viewMonth = 1; viewYear++; }
+    render();
+  });
+
+  loadData().then(render);
+</script>
+</body>
+</html>

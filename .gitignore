@@ -1,0 +1,8 @@
+node_modules/
+
+# 개인 업로드 자료 및 데이터 (깃에 올리지 않음)
+uploads/
+cert-uploads/
+data.json
+events.json
+team-schedule.json

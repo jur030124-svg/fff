@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>조별프로젝트 가능시간 정하기</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1f232c; --border: #2a2f3a;
+    --text: #e8eaed; --text-dim: #9aa1ac; --accent: #5b8cff; --accent-dim: #2c3a63;
+    --danger: #ff6b6b; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { padding: 28px 24px 8px; max-width: 900px; margin: 0 auto; }
+  .back-link { color: var(--text-dim); text-decoration: none; font-size: 0.85rem; }
+  .back-link:hover { color: var(--accent); }
+  header h1 { margin: 10px 0 4px; font-size: 1.5rem; }
+  header p { margin: 0; color: var(--text-dim); font-size: 0.95rem; }
+  main { max-width: 900px; margin: 0 auto; padding: 0 24px 60px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-top: 20px; }
+  .panel h3 { margin: 0 0 14px; font-size: 1.05rem; }
+  .create-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; }
+  @media (max-width: 700px) { .create-row { grid-template-columns: 1fr; } }
+  .field label { display: block; font-size: 0.78rem; color: var(--text-dim); margin-bottom: 5px; }
+  .field input {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; color: var(--text); font-size: 0.9rem;
+  }
+  .field input:focus { outline: 1px solid var(--accent); }
+  button {
+    background: var(--accent); color: white; border: none; border-radius: 8px;
+    padding: 10px 18px; font-size: 0.9rem; cursor: pointer; font-weight: 600;
+  }
+  button:hover { filter: brightness(1.08); }
+  button.danger { background: transparent; color: var(--danger); border: 1px solid rgba(255,107,107,0.4); font-weight: 500; padding: 6px 12px; font-size: 0.8rem; }
+  #projectList { margin-top: 12px; }
+  .project-card {
+    display: flex; align-items: center; gap: 14px; padding: 16px;
+    border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; background: var(--panel-2);
+  }
+  .project-info { flex: 1; min-width: 0; }
+  .project-name { font-weight: 600; font-size: 0.95rem; }
+  .project-meta { font-size: 0.8rem; color: var(--text-dim); margin-top: 4px; }
+  .empty { text-align: center; color: var(--text-dim); padding: 30px 0; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+  <header>
+    <a class="back-link" href="/activities.html">← 대외활동으로 돌아가기</a>
+    <h1>🗓 조별프로젝트 가능시간 정하기</h1>
+    <p>팀원들의 가능한 시간을 모아서 모두가 가능한 시간을 찾아드려요.</p>
+  </header>
+
+  <main>
+    <div class="panel">
+      <h3>새 프로젝트 만들기</h3>
+      <div class="create-row">
+        <div class="field">
+          <label>프로젝트 이름</label>
+          <input id="nameInput" placeholder="예: 소프트웨어공학 3조" />
+        </div>
+        <div class="field">
+          <label>시작일</label>
+          <input id="startInput" type="date" />
+        </div>
+        <div class="field">
+          <label>종료일</label>
+          <input id="endInput" type="date" />
+        </div>
+        <button id="createBtn">만들기</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>내 프로젝트 목록</h3>
+      <div id="projectList"><div class="empty">불러오는 중...</div></div>
+    </div>
+  </main>
+
+<script>
+  const nameInput = document.getElementById('nameInput');
+  const startInput = document.getElementById('startInput');
+  const endInput = document.getElementById('endInput');
+  const createBtn = document.getElementById('createBtn');
+  const projectList = document.getElementById('projectList');
+
+  createBtn.addEventListener('click', async () => {
+    const name = nameInput.value.trim();
+    const startDate = startInput.value;
+    const endDate = endInput.value;
+    if (!name || !startDate || !endDate) {
+      alert('이름, 시작일, 종료일을 모두 입력해주세요.');
+      return;
+    }
+    if (startDate > endDate) {
+      alert('종료일이 시작일보다 빠를 수 없습니다.');
+      return;
+    }
+    const res = await fetch('/api/team-schedule/projects', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, startDate, endDate }),
+    });
+    const result = await res.json();
+    if (!res.ok) {
+      alert(result.error || '생성 중 오류가 발생했습니다.');
+      return;
+    }
+    window.location.href = `/team-schedule-detail.html?id=${result.project.id}`;
+  });
+
+  function formatRange(start, end) {
+    return `${start} ~ ${end}`;
+  }
+
+  async function loadProjects() {
+    const res = await fetch('/api/team-schedule/projects');
+    const list = await res.json();
+    if (!list.length) {
+      projectList.innerHTML = '<div class="empty">아직 만든 프로젝트가 없습니다.</div>';
+      return;
+    }
+    projectList.innerHTML = '';
+    for (const p of list) {
+      const card = document.createElement('div');
+      card.className = 'project-card';
+      card.innerHTML = `
+        <div class="project-info">
+          <div class="project-name">${escapeHtml(p.name)}</div>
+          <div class="project-meta">${formatRange(p.startDate, p.endDate)} · 참가자 ${p.participantCount}명</div>
+        </div>
+        <button class="secondary" data-open="${p.id}" style="background:var(--panel-2); border:1px solid var(--border); color:var(--text); font-weight:500;">열기</button>
+        <button class="danger" data-delete="${p.id}">삭제</button>
+      `;
+      projectList.appendChild(card);
+    }
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  projectList.addEventListener('click', async (e) => {
+    const openId = e.target.dataset.open;
+    const deleteId = e.target.dataset.delete;
+    if (openId) {
+      window.location.href = `/team-schedule-detail.html?id=${openId}`;
+    } else if (deleteId) {
+      if (confirm('이 프로젝트를 삭제할까요? 참가자 데이터도 함께 삭제됩니다.')) {
+        await fetch('/api/team-schedule/projects/' + deleteId, { method: 'DELETE' });
+        await loadProjects();
+      }
+    }
+  });
+
+  loadProjects();
+</script>
+</body>
+</html>

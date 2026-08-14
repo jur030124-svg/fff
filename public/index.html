@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>내 활동 포트폴리오</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1f232c;
+    --border: #2a2f3a;
+    --text: #e8eaed;
+    --text-dim: #9aa1ac;
+    --accent: #5b8cff;
+    --accent-dim: #2c3a63;
+    --today: #ffb84d;
+    --holiday: #ff5b5b;
+    --danger: #ff6b6b;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header { padding: 40px 24px 16px; max-width: 1000px; margin: 0 auto; }
+  header h1 { margin: 0 0 6px; font-size: 1.7rem; }
+  header p { margin: 0; color: var(--text-dim); font-size: 0.95rem; }
+  main { max-width: 1000px; margin: 0 auto; padding: 10px 24px 60px; }
+
+  .category-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+  @media (max-width: 800px) { .category-grid { grid-template-columns: 1fr; } }
+  a.category-card {
+    display: block;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 22px;
+    text-decoration: none;
+    color: var(--text);
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  }
+  a.category-card:hover { border-color: var(--accent); background: var(--accent-dim); transform: translateY(-2px); }
+  .category-icon { font-size: 2rem; margin-bottom: 12px; }
+  .category-card h2 { margin: 0 0 8px; font-size: 1.15rem; }
+  .category-card p { margin: 0; color: var(--text-dim); font-size: 0.85rem; line-height: 1.5; }
+
+  .calendar-panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .calendar-panel h2 { margin: 0 0 4px; font-size: 1.15rem; }
+  .calendar-panel > p { margin: 0 0 16px; color: var(--text-dim); font-size: 0.85rem; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; font-size: 0.78rem; color: var(--text-dim); }
+  .legend span.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+
+  .month-nav { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 14px; }
+  .month-nav button {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; width: 36px; height: 36px; font-size: 1rem; cursor: pointer;
+  }
+  .month-nav button:hover { border-color: var(--accent); color: var(--accent); }
+  .month-nav h3 { margin: 0; font-size: 1.1rem; min-width: 130px; text-align: center; }
+
+  .weekdays, .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .weekdays div { text-align: center; font-size: 0.72rem; color: var(--text-dim); padding-bottom: 6px; }
+  .day-cell {
+    position: relative; min-height: 62px; border-radius: 8px; background: var(--panel-2);
+    border: 1px solid var(--border); padding: 5px 5px 4px; cursor: pointer;
+    transition: background 0.12s, border-color 0.12s; display: flex; flex-direction: column; gap: 2px;
+  }
+  .day-cell:hover { background: var(--accent-dim); border-color: var(--accent); }
+  .day-cell.empty { visibility: hidden; cursor: default; }
+  .day-cell .num { font-size: 0.8rem; }
+  .day-cell.today .num { color: var(--today); font-weight: 700; }
+  .day-cell.holiday .num { color: var(--holiday); font-weight: 700; }
+  .event-tag {
+    font-size: 0.62rem; border-radius: 4px; padding: 1px 4px; color: white;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .event-more { font-size: 0.6rem; color: var(--text-dim); }
+
+  #modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    align-items: center; justify-content: center; padding: 24px; z-index: 10;
+  }
+  #modal .box { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); max-width: 420px; width: 100%; padding: 20px; }
+  #modal .box-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  #modal .box-header h3 { margin: 0; font-size: 1.05rem; }
+  #modal button.close-x { background: none; border: none; color: var(--text-dim); font-size: 1.1rem; cursor: pointer; padding: 4px; }
+  .event-list { margin-bottom: 16px; display: flex; flex-direction: column; gap: 8px; max-height: 180px; overflow-y: auto; }
+  .event-row {
+    display: flex; align-items: center; gap: 8px; background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.85rem;
+  }
+  .event-row .cat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .event-row .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .event-row button { background: transparent; color: var(--danger); border: none; font-size: 0.75rem; cursor: pointer; padding: 2px 6px; }
+  .no-events { color: var(--text-dim); font-size: 0.85rem; margin-bottom: 16px; }
+
+  .add-form { display: flex; flex-direction: column; gap: 8px; }
+  .add-form input, .add-form select {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 11px; color: var(--text); font-size: 0.88rem; width: 100%;
+  }
+  .add-form input:focus, .add-form select:focus { outline: 1px solid var(--accent); }
+  .add-form button {
+    background: var(--accent); color: white; border: none; border-radius: 8px;
+    padding: 10px; font-size: 0.9rem; cursor: pointer; font-weight: 600;
+  }
+  .add-form button:hover { filter: brightness(1.08); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🗂 내 활동 포트폴리오</h1>
+    <p>카테고리를 선택하거나, 아래 캘린더에서 일정을 확인하고 추가하세요.</p>
+  </header>
+
+  <main>
+    <div class="category-grid">
+      <a class="category-card" href="/university.html">
+        <div class="category-icon">🎓</div>
+        <h2>대학</h2>
+        <p>전공 수업, 과제, 조별 프로젝트 관련 자료를 관리해요.</p>
+      </a>
+      <a class="category-card" href="/activities.html">
+        <div class="category-icon">🚀</div>
+        <h2>대외활동</h2>
+        <p>코딩 교육, 동아리, 공모전 등 대외활동 자료를 관리해요.</p>
+      </a>
+      <a class="category-card" href="/certificates.html">
+        <div class="category-icon">📜</div>
+        <h2>자격증 및 어학</h2>
+        <p>자격증 취득 기록과 어학 공부 자료를 관리해요.</p>
+      </a>
+    </div>
+
+    <div class="calendar-panel">
+      <h2>📅 전체 일정</h2>
+      <p>날짜를 클릭해서 일정을 확인하거나 추가하세요. 카테고리를 지정하면 해당 카테고리 페이지에도 자동으로 표시돼요.</p>
+      <div class="legend" id="legend"></div>
+      <div class="month-nav">
+        <button id="prevBtn">‹</button>
+        <h3 id="monthTitle"></h3>
+        <button id="nextBtn">›</button>
+      </div>
+      <div class="weekdays" id="weekdays"></div>
+      <div class="days" id="days"></div>
+    </div>
+  </main>
+
+  <div id="modal">
+    <div class="box">
+      <div class="box-header">
+        <h3 id="modalDate"></h3>
+        <button class="close-x" id="closeModal">✕</button>
+      </div>
+      <div class="event-list" id="eventList"></div>
+      <div class="add-form">
+        <input id="titleInput" placeholder="일정 제목 (예: 기업과제 OT)" />
+        <select id="categorySelect"></select>
+        <input id="memoInput" placeholder="메모 (선택)" />
+        <button id="addEventBtn">+ 일정 추가</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  const CATEGORIES = [
+    { key: '대외활동', color: '#5b8cff' },
+    { key: '과제', color: '#ffb84d' },
+    { key: '자격증/어학', color: '#a374ff' },
+    { key: '기타', color: '#9aa1ac' },
+  ];
+  const HOLIDAYS = {
+    '2026-08-15': '광복절',
+    '2026-08-17': '광복절 대체공휴일',
+    '2026-09-24': '추석 연휴',
+    '2026-09-25': '추석',
+    '2026-09-26': '추석 연휴',
+  };
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+  const today = todayStr();
+  let [viewYear, viewMonth] = today.split('-').map(Number);
+
+  let events = [];
+  let selectedDate = null;
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function categoryColor(cat) {
+    const found = CATEGORIES.find((c) => c.key === cat);
+    return found ? found.color : '#9aa1ac';
+  }
+
+  function renderLegend() {
+    document.getElementById('legend').innerHTML = CATEGORIES.map((c) =>
+      `<span><span class="swatch" style="background:${c.color}"></span>${escapeHtml(c.key)}</span>`
+    ).join('');
+  }
+
+  document.getElementById('categorySelect').innerHTML = CATEGORIES.map((c) => `<option value="${escapeHtml(c.key)}">${escapeHtml(c.key)}</option>`).join('');
+
+  document.getElementById('weekdays').innerHTML = WEEKDAYS.map((w) => `<div>${w}</div>`).join('');
+
+  async function loadEvents() {
+    const res = await fetch('/api/events');
+    events = await res.json();
+  }
+
+  function eventsOn(dateStr) {
+    return events.filter((e) => e.date === dateStr);
+  }
+
+  function renderCalendar() {
+    document.getElementById('monthTitle').textContent = `${viewYear}년 ${viewMonth}월`;
+    const daysEl = document.getElementById('days');
+    daysEl.innerHTML = '';
+
+    const firstDay = new Date(viewYear, viewMonth - 1, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
+
+    for (let i = 0; i < firstDay; i++) {
+      const empty = document.createElement('div');
+      empty.className = 'day-cell empty';
+      daysEl.appendChild(empty);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${viewYear}-${pad(viewMonth)}-${pad(d)}`;
+      const holidayName = HOLIDAYS[dateStr];
+      const cell = document.createElement('div');
+      cell.className = 'day-cell' + (dateStr === today ? ' today' : '') + (holidayName ? ' holiday' : '');
+      if (holidayName) cell.title = holidayName;
+
+      const num = document.createElement('div');
+      num.className = 'num';
+      num.textContent = d;
+      cell.appendChild(num);
+
+      const dayEvents = eventsOn(dateStr);
+      dayEvents.slice(0, 2).forEach((e) => {
+        const tag = document.createElement('div');
+        tag.className = 'event-tag';
+        tag.style.background = categoryColor(e.category);
+        tag.textContent = e.title;
+        tag.title = `[${e.category}] ${e.title}`;
+        cell.appendChild(tag);
+      });
+      if (dayEvents.length > 2) {
+        const more = document.createElement('div');
+        more.className = 'event-more';
+        more.textContent = `+${dayEvents.length - 2}`;
+        cell.appendChild(more);
+      }
+
+      cell.addEventListener('click', () => openModal(dateStr));
+      daysEl.appendChild(cell);
+    }
+  }
+
+  function openModal(dateStr) {
+    selectedDate = dateStr;
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const wd = WEEKDAYS[new Date(y, m - 1, d).getDay()];
+    document.getElementById('modalDate').textContent = `${y}년 ${m}월 ${d}일 (${wd})` + (HOLIDAYS[dateStr] ? ` · ${HOLIDAYS[dateStr]}` : '');
+    renderEventList();
+    document.getElementById('titleInput').value = '';
+    document.getElementById('memoInput').value = '';
+    document.getElementById('modal').style.display = 'flex';
+  }
+
+  function renderEventList() {
+    const list = document.getElementById('eventList');
+    const dayEvents = eventsOn(selectedDate);
+    if (!dayEvents.length) {
+      list.innerHTML = '<div class="no-events">이 날짜에 등록된 일정이 없습니다.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    dayEvents.forEach((e) => {
+      const row = document.createElement('div');
+      row.className = 'event-row';
+      row.innerHTML = `
+        <span class="cat-dot" style="background:${categoryColor(e.category)}"></span>
+        <span class="title">[${escapeHtml(e.category)}] ${escapeHtml(e.title)}</span>
+        <button data-delete="${e.id}">삭제</button>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  document.getElementById('eventList').addEventListener('click', async (e) => {
+    const id = e.target.dataset.delete;
+    if (!id) return;
+    await fetch('/api/events/' + id, { method: 'DELETE' });
+    await loadEvents();
+    renderEventList();
+    renderCalendar();
+  });
+
+  document.getElementById('addEventBtn').addEventListener('click', async () => {
+    const title = document.getElementById('titleInput').value.trim();
+    const category = document.getElementById('categorySelect').value;
+    const memo = document.getElementById('memoInput').value.trim();
+    if (!title) { alert('일정 제목을 입력해주세요.'); return; }
+
+    const res = await fetch('/api/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: selectedDate, title, category, memo }),
+    });
+    if (!res.ok) { alert((await res.json()).error || '추가 중 오류가 발생했습니다.'); return; }
+
+    document.getElementById('titleInput').value = '';
+    document.getElementById('memoInput').value = '';
+    await loadEvents();
+    renderEventList();
+    renderCalendar();
+  });
+
+  document.getElementById('closeModal').addEventListener('click', () => { document.getElementById('modal').style.display = 'none'; });
+  document.getElementById('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') document.getElementById('modal').style.display = 'none'; });
+
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    viewMonth--; if (viewMonth < 1) { viewMonth = 12; viewYear--; }
+    renderCalendar();
+  });
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    viewMonth++; if (viewMonth > 12) { viewMonth = 1; viewYear++; }
+    renderCalendar();
+  });
+
+  renderLegend();
+  loadEvents().then(renderCalendar);
+</script>
+</body>
+</html>

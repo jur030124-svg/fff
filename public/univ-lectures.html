@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>강의자료</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --border: #2a2f3a;
+    --text: #e8eaed; --text-dim: #9aa1ac; --accent: #5b8cff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { padding: 28px 24px 16px; max-width: 1000px; margin: 0 auto; }
+  .back-link { color: var(--text-dim); text-decoration: none; font-size: 0.85rem; }
+  .back-link:hover { color: var(--accent); }
+  header h1 { margin: 10px 0 6px; font-size: 1.6rem; }
+  header p { margin: 0; color: var(--text-dim); font-size: 0.95rem; }
+  main { max-width: 1000px; margin: 0 auto; padding: 10px 24px 60px; }
+  .empty-panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 50px 20px; text-align: center; color: var(--text-dim); font-size: 0.95rem;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <a class="back-link" href="/university.html">← 대학으로 돌아가기</a>
+    <h1>📚 강의자료</h1>
+    <p>수업별 강의자료를 모아두는 공간이에요.</p>
+  </header>
+  <main>
+    <div class="empty-panel">아직 등록된 자료가 없습니다.</div>
+  </main>
+</body>
+</html>
